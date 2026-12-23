@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}统计报表 · 智能商品与库存管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>统计报表</h1>
+    <div class="sub">全部指标由 SQL 聚合查询（GROUP BY / JOIN / SUM）直接计算</div>
+  </div>
+</div>
+
+<div class="grid cols-2">
+  <div class="card">
+    <h2>按类别统计 <span class="hint">category LEFT JOIN product</span></h2>
+    <table>
+      <thead><tr><th>类别</th><th class="num">商品数</th><th class="num">库存件数</th><th class="num">库存金额</th><th class="num">均价</th></tr></thead>
+      <tbody>
+      {% for r in by_category %}
+        <tr>
+          <td>{{ r.category_name }}</td>
+          <td class="num">{{ r.product_count }}</td>
+          <td class="num">{{ r.stock_qty }}</td>
+          <td class="num">¥{{ r.stock_amount | money }}</td>
+          <td class="num">¥{{ r.avg_price | money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>出入库汇总 <span class="hint">stock_order 按类型聚合</span></h2>
+    <table>
+      <thead><tr><th>单据类型</th><th class="num">单据数</th><th class="num">商品件数</th><th class="num">金额</th></tr></thead>
+      <tbody>
+      {% for r in by_type %}
+        <tr>
+          <td>{{ ORDER_TYPE_LABELS.get(r.order_type, r.order_type) }}</td>
+          <td class="num">{{ r.order_count }}</td>
+          <td class="num">{{ r.item_qty }}</td>
+          <td class="num">¥{{ r.total_amount | money }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>供应商供货情况 <span class="hint">supplier LEFT JOIN product</span></h2>
+    <table>
+      <thead><tr><th>供应商</th><th class="num">在供商品数</th><th class="num">库存件数</th></tr></thead>
+      <tbody>
+      {% for r in by_supplier %}
+        <tr>
+          <td>{{ r.supplier_name }}</td>
+          <td class="num">{{ r.product_count }}</td>
+          <td class="num">{{ r.stock_qty }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>低库存清单 <span class="hint">stock &lt;= warn_stock</span></h2>
+    {% if lows %}
+    <table>
+      <thead><tr><th>商品</th><th>类别</th><th class="num">库存</th><th class="num">预警值</th><th class="num">缺口</th></tr></thead>
+      <tbody>
+      {% for r in lows %}
+        <tr>
+          <td>{{ r.name }}</td>
+          <td class="muted">{{ r.category_name }}</td>
+          <td class="num">{{ r.stock }}</td>
+          <td class="num">{{ r.warn_stock }}</td>
+          <td class="num"><span class="badge warn">{{ r.warn_stock - r.stock }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <div class="empty">库存充足，无需补货</div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

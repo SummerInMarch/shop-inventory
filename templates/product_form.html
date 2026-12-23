@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ '编辑商品' if product else '新增商品' }} · 智能商品与库存管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ '编辑商品' if product else '新增商品' }}</h1>
+    <div class="sub">保存后会自动同步 SeekDB 向量索引，保证智能检索与业务数据一致</div>
+  </div>
+  <a class="btn" href="{{ url_for('products') }}">返回列表</a>
+</div>
+
+{% set p = product or {} %}
+<div class="card">
+  <form method="post">
+    <div class="grid cols-2">
+      <div class="field">
+        <label>商品名称 *</label>
+        <input type="text" name="name" value="{{ p.name or '' }}" maxlength="100" required>
+      </div>
+      <div class="field">
+        <label>商品类别 *</label>
+        <select name="category_id" required>
+          <option value="">请选择类别</option>
+          {% for c in categories %}
+            <option value="{{ c.id }}" {{ 'selected' if (p.category_id or '')|string == c.id|string }}>{{ c.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>供应商</label>
+        <select name="supplier_id">
+          <option value="">未指定</option>
+          {% for s in suppliers %}
+            <option value="{{ s.id }}" {{ 'selected' if (p.supplier_id or '')|string == s.id|string }}>{{ s.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>状态</label>
+        <select name="status">
+          <option value="on_sale" {{ 'selected' if (p.status or 'on_sale') == 'on_sale' }}>在售</option>
+          <option value="off_sale" {{ 'selected' if p.status == 'off_sale' }}>下架</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>售价（元）*</label>
+        <input type="number" step="0.01" min="0" name="price" value="{{ p.price if p.price is defined else '' }}" required>
+      </div>
+      <div class="field">
+        <label>成本价（元）</label>
+        <input type="number" step="0.01" min="0" name="cost" value="{{ p.cost if p.cost is defined else '0.00' }}">
+      </div>
+      {% if not product %}
+      <div class="field">
+        <label>初始库存</label>
+        <input type="number" min="0" name="stock" value="0">
+        <span class="small muted">后续库存请通过出入库单据变更</span>
+      </div>
+      {% else %}
+      <div class="field">
+        <label>当前库存</label>
+        <input type="text" value="{{ p.stock }}" disabled>
+        <span class="small muted">库存只能通过出入库单修改，以保证账实一致</span>
+      </div>
+      {% endif %}
+      <div class="field">
+        <label>库存预警值</label>
+        <input type="number" min="0" name="warn_stock" value="{{ p.warn_stock if p.warn_stock is defined else 10 }}">
+      </div>
+      <div class="field">
+        <label>图片地址</label>
+        <input type="text" name="image_url" value="{{ p.image_url or '' }}" maxlength="255" placeholder="可选，http 链接">
+      </div>
+    </div>
+    <div class="field mt">
+      <label>商品描述（会参与语义检索，建议写清用途与卖点）</label>
+      <textarea name="description" maxlength="500" placeholder="例如：USB 充电护眼台灯，三档调光，适合宿舍书桌使用">{{ p.description or '' }}</textarea>
+    </div>
+    <div class="mt actions">
+      <button class="btn primary" type="submit">保存</button>
+      <a class="btn" href="{{ url_for('products') }}">取消</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

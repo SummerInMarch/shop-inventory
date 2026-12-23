@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}供应商 · 智能商品与库存管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>供应商管理</h1>
+    <div class="sub">统计每个供应商在供的商品数量与库存件数</div>
+  </div>
+</div>
+
+{% if can('supplier.manage') %}
+<div class="card">
+  <h2>新增供应商</h2>
+  <form method="post" class="filters">
+    <div class="field">
+      <label>名称 *</label>
+      <input type="text" name="name" maxlength="100" required placeholder="如：晨光文具批发">
+    </div>
+    <div class="field">
+      <label>联系人</label>
+      <input type="text" name="contact" maxlength="50">
+    </div>
+    <div class="field">
+      <label>电话</label>
+      <input type="text" name="phone" maxlength="30">
+    </div>
+    <div class="field">
+      <label>地址</label>
+      <input type="text" name="address" maxlength="200" style="width:240px">
+    </div>
+    <button class="btn primary" type="submit">添加</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <h2>供应商清单</h2>
+  {% if rows %}
+  <table>
+    <thead><tr><th>ID</th><th>供应商</th><th class="num">在供商品数</th><th class="num">库存件数</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td class="mono muted">{{ r.id }}</td>
+        <td>{{ r.supplier_name }}</td>
+        <td class="num">{{ r.product_count }}</td>
+        <td class="num">{{ r.stock_qty }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty">还没有供应商，先添加一个吧</div>
+  {% endif %}
+</div>
+{% endblock %}

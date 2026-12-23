@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% block title %}出入库 · 智能商品与库存管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>出入库作业</h1>
+    <div class="sub">一张单据包含多条明细，提交时在同一数据库事务中写单据、写明细、改库存</div>
+  </div>
+  <div class="actions">
+    <a class="btn {{ 'primary' if order_type == 'in' }}" href="{{ url_for('stock_page', type='in') }}">采购入库</a>
+    <a class="btn {{ 'primary' if order_type == 'out' }}" href="{{ url_for('stock_page', type='out') }}">销售出库</a>
+    <a class="btn {{ 'primary' if order_type == 'return' }}" href="{{ url_for('stock_page', type='return') }}">退货入库</a>
+  </div>
+</div>
+
+<div class="notice">
+  当前单据类型：<strong>{{ ORDER_TYPE_LABELS[order_type] }}</strong>。
+  {% if order_type == 'out' %}出库会校验库存是否充足，库存不足整张单据回滚，不会出现负库存。{% endif %}
+  {% if order_type == 'in' %}入库会增加结存数量，单价默认为商品成本参考价。{% endif %}
+  {% if order_type == 'return' %}退货入库用于客户退货，数量回加库存。{% endif %}
+</div>
+
+<form method="post" action="{{ url_for('stock_submit') }}" id="orderForm">
+  <input type="hidden" name="order_type" value="{{ order_type }}">
+
+  <div class="card">
+    <h2>添加明细</h2>
+    <div class="filters">
+      <div class="field">
+        <label>商品</label>
+        <select id="selProduct" style="min-width:340px">
+          <option value="">请选择商品</option>
+          {% for p in products %}
+            <option value="{{ p.id }}"
+                    data-price="{{ p.price }}"
+                    data-stock="{{ p.stock }}"
+                    data-name="{{ p.name }}">
+              {{ p.name }}（{{ p.category_name }}，库存 {{ p.stock }}，¥{{ p.price | money }}）
+            </option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="field">
+        <label>数量</label>
+        <input type="number" id="inpQty" min="1" step="1" value="1" style="width:100px">
+      </div>
+      <div class="field">
+        <label>单价（元）</label>
+        <input type="number" id="inpPrice" min="0" step="0.01" style="width:120px">
+      </div>
+      <button class="btn" type="button" id="btnAdd">添加到单据</button>
+    </div>
+    <div class="legend" id="stockHint"></div>
+  </div>
+
+  <div class="card">
+    <h2>单据明细 <span class="hint">同一商品重复添加会提示错误</span></h2>
+    <table id="itemsTable">
+      <thead>
+        <tr><th>商品</th><th class="num">数量</th><th class="num">单价</th><th class="num">小计</th><th></th></tr>
+      </thead>
+      <tbody id="itemsBody">
+        <tr id="emptyRow"><td colspan="5" class="empty">尚未添加明细</td></tr>
+      </tbody>
+    </table>
+    <div class="right mt"><strong>合计：¥<span id="totalAmount">0.00</span></strong></div>
+
+    <div class="field mt">
+      <label>备注</label>
+      <input type="text" name="remark" maxlength="200" placeholder="可选，如：供应商送货单号 / 客户订单号">
+    </div>
+
+    <div class="actions mt">
+      <button class="btn primary" type="submit">提交单据</button>
+      <a class="btn" href="{{ url_for('dashboard') }}">取消</a>
+    </div>
+  </div>
+</form>
+
+<script>
+(function () {
+  var sel = document.getElementById('selProduct');
+  var qty = document.getElementById('inpQty');
+  var price = document.getElementById('inpPrice');
+  var hint = document.getElementById('stockHint');
+  var body = document.getElementById('itemsBody');
+  var emptyRow = document.getElementById('emptyRow');
+  var totalEl = document.getElementById('totalAmount');
+  var orderType = '{{ order_type }}';
+  var seq = 0;
+
+  sel.addEventListener('change', function () {
+    var opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) { hint.textContent = ''; return; }
+    price.value = parseFloat(opt.dataset.price).toFixed(2);
+    hint.textContent = '该商品当前库存 ' + opt.dataset.stock + ' 件';
+  });
+
+  function recalc() {
+    var total = 0;
+    body.querySelectorAll('tr[data-row]').forEach(function (tr) {
+      var q = parseFloat(tr.querySelector('.c-qty').textContent) || 0;
+      var p = parseFloat(tr.querySelector('.c-price').textContent) || 0;
+      total += q * p;
+    });
+    totalEl.textContent = total.toFixed(2);
+  }
+
+  document.getElementById('btnAdd').addEventListener('click', function () {
+    var opt = sel.options[sel.selectedIndex];
+    if (!opt || !opt.value) { alert('请先选择商品'); return; }
+    var pid = opt.value;
+    if (body.querySelector('tr[data-row][data-pid="' + pid + '"]')) {
+      alert('该商品已在明细中，请修改已有行的数量');
+      return;
+    }
+    var q = parseInt(qty.value, 10);
+    if (!q || q <= 0) { alert('数量必须是大于 0 的整数'); return; }
+    var p = parseFloat(price.value);
+    if (isNaN(p) || p < 0) { alert('单价必须是不小于 0 的数字'); return; }
+    if (orderType === 'out' && q > parseInt(opt.dataset.stock, 10)) {
+      if (!confirm('出库数量大于当前库存，提交时会被服务端拒绝。仍要添加吗？')) { return; }
+    }
+
+    if (emptyRow) { emptyRow.style.display = 'none'; }
+    seq += 1;
+    var tr = document.createElement('tr');
+    tr.setAttribute('data-row', '1');
+    tr.setAttribute('data-pid', pid);
+    tr.innerHTML =
+      '<td>' + opt.dataset.name +
+        '<input type="hidden" name="product_id" value="' + pid + '">' +
+        '<input type="hidden" name="quantity" value="' + q + '">' +
+        '<input type="hidden" name="unit_price" value="' + p.toFixed(2) + '">' +
+      '</td>' +
+      '<td class="num c-qty">' + q + '</td>' +
+      '<td class="num c-price">' + p.toFixed(2) + '</td>' +
+      '<td class="num c-amount">' + (q * p).toFixed(2) + '</td>' +
+      '<td><button type="button" class="btn small danger">移除</button></td>';
+    tr.querySelector('button').addEventListener('click', function () {
+      tr.remove();
+      if (!body.querySelector('tr[data-row]') && emptyRow) { emptyRow.style.display = ''; }
+      recalc();
+    });
+    body.appendChild(tr);
+    recalc();
+  });
+
+  document.getElementById('orderForm').addEventListener('submit', function (e) {
+    if (!body.querySelector('tr[data-row]')) {
+      e.preventDefault();
+      alert('请至少添加一条明细');
+    }
+  });
+})();
+</script>
+{% endblock %}

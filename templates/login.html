@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>登录 · 智能商品与库存管理系统</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <h1>智能商品与库存管理系统</h1>
+    <p class="sub">MySQL 业务数据 + SeekDB 语义检索</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes">
+          {% for category, msg in messages %}
+            <div class="flash {{ category }}">{{ msg }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    <form method="post">
+      <div class="field">
+        <label>用户名</label>
+        <input type="text" name="username" required autofocus autocomplete="username">
+      </div>
+      <div class="field">
+        <label>密码</label>
+        <input type="password" name="password" required autocomplete="current-password">
+      </div>
+      <button class="btn primary" type="submit">登 录</button>
+    </form>
+    <div class="demo-accounts">
+      演示账号：<br>
+      管理员 <code>admin / admin123</code><br>
+      仓库操作员 <code>operator / op123456</code><br>
+      普通用户 <code>viewer / view123</code>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}用户与权限 · 智能商品与库存管理系统{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>用户与权限</h1>
+    <div class="sub">角色决定可执行的操作，校验在服务端与数据库约束两层落实</div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>新增用户</h2>
+  <form method="post" class="filters">
+    <div class="field">
+      <label>用户名 *</label>
+      <input type="text" name="username" maxlength="50" required>
+    </div>
+    <div class="field">
+      <label>密码 *（至少 6 位）</label>
+      <input type="password" name="password" minlength="6" required>
+    </div>
+    <div class="field">
+      <label>角色</label>
+      <select name="role">
+        {% for k, v in ROLE_LABELS.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="field">
+      <label>姓名</label>
+      <input type="text" name="real_name" maxlength="50">
+    </div>
+    <button class="btn primary" type="submit">创建</button>
+  </form>
+</div>
+
+<div class="card">
+  <h2>账号列表</h2>
+  <table>
+    <thead><tr><th>ID</th><th>用户名</th><th>姓名</th><th>角色</th><th>状态</th><th>创建时间</th><th>操作</th></tr></thead>
+    <tbody>
+    {% for u in rows %}
+      <tr>
+        <td class="mono muted">{{ u.id }}</td>
+        <td>{{ u.username }}</td>
+        <td class="muted">{{ u.real_name or '—' }}</td>
+        <td><span class="badge info">{{ ROLE_LABELS.get(u.role, u.role) }}</span></td>
+        <td>
+          {% if u.is_active %}<span class="badge ok">启用</span>{% else %}<span class="badge danger">停用</span>{% endif %}
+        </td>
+        <td class="muted small">{{ u.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+        <td>
+          <form method="post" action="{{ url_for('user_toggle', uid=u.id) }}">
+            <button class="btn small" type="submit">{{ '停用' if u.is_active else '启用' }}</button>
+          </form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

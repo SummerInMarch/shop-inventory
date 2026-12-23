@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}出错了 · 智能商品与库存管理系统{% endblock %}
+{% block content %}
+<div class="card" style="text-align:center;padding:48px 24px">
+  <div style="font-size:44px;font-weight:700;color:#c9d3e6">{{ code }}</div>
+  <p style="font-size:15px;margin:10px 0 4px">{{ message }}</p>
+  <p class="small muted">如需更高权限，请联系系统管理员调整角色。</p>
+  <p class="mt"><a class="btn" href="{{ url_for('dashboard') }}">返回首页</a></p>
+</div>
+{% endblock %}

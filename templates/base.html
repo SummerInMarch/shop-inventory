@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}智能商品与库存管理系统{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+{% set ep = request.endpoint or '' %}
+<header class="topbar">
+  <div class="logo">智<span>·</span>库存管理系统</div>
+  <nav>
+    <a href="{{ url_for('dashboard') }}" class="{{ 'active' if ep == 'dashboard' }}">首页</a>
+    <a href="{{ url_for('products') }}" class="{{ 'active' if ep in ['products', 'product_new', 'product_edit'] }}">商品管理</a>
+    <a href="{{ url_for('search') }}" class="{{ 'active' if ep == 'search' }}">智能检索</a>
+    {% if can('stock.operate') %}
+      <a href="{{ url_for('stock_page') }}" class="{{ 'active' if ep in ['stock_page', 'stock_submit'] }}">出入库</a>
+    {% endif %}
+    {% if can('order.view') %}
+      <a href="{{ url_for('orders') }}" class="{{ 'active' if ep in ['orders', 'order_detail'] }}">单据查询</a>
+    {% endif %}
+    {% if can('stats.view') %}
+      <a href="{{ url_for('stats') }}" class="{{ 'active' if ep == 'stats' }}">统计报表</a>
+    {% endif %}
+    <a href="{{ url_for('suppliers') }}" class="{{ 'active' if ep == 'suppliers' }}">供应商</a>
+    {% if can('user.manage') %}
+      <a href="{{ url_for('users') }}" class="{{ 'active' if ep == 'users' }}">用户与权限</a>
+    {% endif %}
+  </nav>
+  <div class="who">
+    <span><b>{{ current_user.real_name or current_user.username }}</b>
+      <span class="badge info">{{ ROLE_LABELS.get(current_user.role, current_user.role) }}</span>
+    </span>
+    <a href="{{ url_for('logout') }}" style="color:#c8d2e4">退出</a>
+  </div>
+</header>
+
+<main>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+      <div class="flashes">
+        {% for category, msg in messages %}
+          <div class="flash {{ category }}">{{ msg }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  {% endwith %}
+  {% block content %}{% endblock %}
+</main>
+</body>
+</html>
